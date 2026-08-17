@@ -1,10 +1,49 @@
+# Personalizados
+lixeira_do_projeto/
+
 # Python-generated files
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
+*.py[cod]
+*.pyo
+*.pyd
 *.egg-info
+.eggs/
+
+.pytest_cache/
+.mypy_cache/
 
 # Virtual environments
 .venv
+.env
+.env.*
+!.env.example
+
+.venv/
+venv/
+ENV/
+env/
+
+
+# Arquivos de saída
+output/
+
+# Arquivos uv
+uv.lock
+
+#Logs
+logs/
+*.log
+
+#IDE
+.vscode/
+.idea/
+
+
+
+# ====================================
+# Exclusões Temporárias
+src/main.py
