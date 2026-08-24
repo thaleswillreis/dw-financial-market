@@ -47,3 +47,5 @@ logs/
 # ====================================
 # Exclusões Temporárias
 src/main.py
+test_ibov.py
+test_pipeline.py
