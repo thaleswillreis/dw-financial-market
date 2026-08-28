@@ -1,7 +1,7 @@
 [project]
 name = "pipeline-datainvest"
 version = "0.1.0"
-description = "Add your description here"
+description = "Pipeline de dados de mercado (Ibovespa) com arquitetura Medallion, orquestrado via Airflow e persistido em um Data Lakehouse local (MinIO + Iceberg)."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -10,3 +10,6 @@ dependencies = [
     "webdriver-manager>=4.1.2",
     "yfinance>=1.6.0",
 ]
+
+[dependency-groups]
+dev = []
