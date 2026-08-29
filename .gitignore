@@ -49,3 +49,4 @@ logs/
 src/main.py
 test_ibov.py
 test_pipeline.py
+scripts/
