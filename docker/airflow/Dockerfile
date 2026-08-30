@@ -1,4 +1,4 @@
-FROM apache/airflow:3.3.1
+FROM apache/airflow:3.3.1-python3.11
 
 USER root
 
@@ -13,5 +13,4 @@ ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 USER airflow
 
-# Versão travada para bater com o que já validamos localmente (Tarefa 6).
 RUN pip install --no-cache-dir "pyspark>=3.5.0,<3.6.0"

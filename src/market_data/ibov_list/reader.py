@@ -1,5 +1,7 @@
 from pathlib import Path
+
 import pandas as pd
+
 from market_data.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -9,7 +11,6 @@ class IbovListReader:
     def __init__(self, file_path: Path) -> None:
         self.file_path = file_path
 
-    # Lê o arquivo CSV da carteira IBOV e retorna um DataFrame limpo
     def read(self) -> pd.DataFrame:
         logger.info("Lendo carteira IBOV de %s", self.file_path)
 

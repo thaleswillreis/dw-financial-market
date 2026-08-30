@@ -63,6 +63,7 @@ services:
 
   airflow-init:
     build: ./docker/airflow
+    image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_init
     depends_on:
       airflow-db:
@@ -85,6 +86,7 @@ services:
 
   airflow-api-server:
     build: ./docker/airflow
+    image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_api_server
     command: api-server
     ports:
@@ -100,6 +102,7 @@ services:
 
   airflow-scheduler:
     build: ./docker/airflow
+    image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_scheduler
     command: scheduler
     environment: *airflow-common-env
@@ -113,6 +116,7 @@ services:
 
   airflow-dag-processor:
     build: ./docker/airflow
+    image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_dag_processor
     command: dag-processor
     environment: *airflow-common-env
