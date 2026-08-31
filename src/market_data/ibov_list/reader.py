@@ -33,7 +33,7 @@ class IbovListReader:
         # Limpeza absoluta contra espaços comuns, non-breaking spaces (\xa0) e caracteres invisíveis
         df["codigo"] = (
             df["codigo"]
-            .astype(str)
+            .astype(object)
             .str.replace(r"[\s\xa0\u200b\ufeff]+", "", regex=True)
             .str.strip()
         )

@@ -29,11 +29,20 @@ services:
       mc mb --ignore-existing local/${MINIO_BUCKET_NAME}
       "
 
+  iceberg-catalog-init:
+    image: busybox:latest
+    container_name: dw_iceberg_catalog_init
+    volumes:
+      - iceberg_catalog_data:/data/catalog
+    entrypoint: ["sh", "-c", "mkdir -p /data/catalog && chmod -R 777 /data/catalog"]
+
   iceberg-rest:
     image: apache/iceberg-rest-fixture:latest
     container_name: dw_iceberg_rest
     depends_on:
       minio-init:
+        condition: service_completed_successfully
+      iceberg-catalog-init:
         condition: service_completed_successfully
     ports:
       - "8181:8181"
@@ -45,6 +54,9 @@ services:
       CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
       CATALOG_S3_ENDPOINT: http://minio:9000
       CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_URI: jdbc:sqlite:file:/data/catalog/catalog.db
+    volumes:
+      - iceberg_catalog_data:/data/catalog
 
   airflow-db:
     image: postgres:16
@@ -62,7 +74,9 @@ services:
       retries: 5
 
   airflow-init:
-    build: ./docker/airflow
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
     image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_init
     depends_on:
@@ -79,13 +93,16 @@ services:
         AIRFLOW__CORE__LOAD_EXAMPLES: "false"
         MINIO_ROOT_USER: ${MINIO_ROOT_USER}
         MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+        RUNNING_IN_DOCKER: "true"
     entrypoint: /bin/bash
     command:
       - -c
       - airflow db migrate && airflow users create --username ${AIRFLOW_WWW_USER} --password ${AIRFLOW_WWW_PASSWORD} --firstname Thales --lastname Reis --role Admin --email admin@example.com
 
   airflow-api-server:
-    build: ./docker/airflow
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
     image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_api_server
     command: api-server
@@ -101,7 +118,9 @@ services:
         condition: service_completed_successfully
 
   airflow-scheduler:
-    build: ./docker/airflow
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
     image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_scheduler
     command: scheduler
@@ -115,7 +134,9 @@ services:
         condition: service_completed_successfully
 
   airflow-dag-processor:
-    build: ./docker/airflow
+    build:
+      context: .
+      dockerfile: docker/airflow/Dockerfile
     image: pipeline-datainvest-airflow:3.3.1-python3.11
     container_name: dw_airflow_dag_processor
     command: dag-processor
@@ -131,3 +152,4 @@ services:
 volumes:
   minio_data:
   airflow_db_data:
+  iceberg_catalog_data:

@@ -2,9 +2,12 @@ FROM apache/airflow:3.3.1-python3.11
 
 USER root
 
-# Java é necessário para o PySpark (JVM). openjdk-17 é compatível com Spark 3.5.
+# Java (PySpark) + Chromium (Selenium, usado pelo ibov_list)
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends openjdk-17-jdk-headless \
+    && apt-get install -y --no-install-recommends \
+        openjdk-17-jdk-headless \
+        chromium \
+        chromium-driver \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -13,4 +16,14 @@ ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 USER airflow
 
-RUN pip install --no-cache-dir "pyspark>=3.5.0,<3.6.0"
+WORKDIR /opt/airflow/project
+
+# Copia o código-fonte e os arquivos de manifesto do projeto para dentro
+# da imagem (README.md é exigido pelo hatchling, referenciado no
+# pyproject.toml).
+COPY --chown=airflow:0 pyproject.toml README.md ./
+COPY --chown=airflow:0 src ./src
+
+# Instala o pacote market_data e todas as dependências declaradas no
+# pyproject.toml (pandas, pyspark, selenium, yfinance, etc.) em um só passo.
+RUN pip install --no-cache-dir .
