@@ -6,7 +6,13 @@ transformações Silver/Gold.
 
 import os
 
+from dotenv import load_dotenv
 from pyspark.sql import SparkSession
+
+# override=True garante que o JAVA_HOME (e demais variáveis) do .env do
+# projeto tenham prioridade sobre variáveis de mesmo nome já existentes no
+# shell do sistema
+load_dotenv(override=True)
 
 ICEBERG_VERSION = "1.5.2"
 SPARK_MINOR_VERSION = "3.5"
@@ -49,5 +55,15 @@ def get_spark_session(app_name: str) -> SparkSession:
         .config(f"spark.sql.catalog.{CATALOG_NAME}.s3.access-key-id", minio_user)
         .config(f"spark.sql.catalog.{CATALOG_NAME}.s3.secret-access-key", minio_password)
         .config(f"spark.sql.catalog.{CATALOG_NAME}.client.region", "us-east-1")
+        # Mitigação de um bug de corrida raro e conhecido no HotSpot
+        # (Symbol::decrement_refcount, "refcount underflow"), disparado pela
+        # geração/compilação paralela de bytecode do Whole-Stage Codegen do
+        # Spark. Desativá-lo tem custo de performance irrelevante dado o
+        # volume de dados deste projeto (milhares, não milhões de linhas).
+        .config("spark.sql.codegen.wholeStage", "false")
+        # Volume pequeno de dados não justifica os 200 shuffle partitions
+        # padrão do Spark — reduz também a concorrência de threads,
+        # diminuindo ainda mais a chance de disparar a corrida acima.
+        .config("spark.sql.shuffle.partitions", "4")
         .getOrCreate()
     )
