@@ -188,6 +188,24 @@ services:
     depends_on:
       - prometheus
 
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/streamlit/Dockerfile
+    image: pipeline-datainvest-dashboard:latest
+    container_name: dw_dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      RUNNING_IN_DOCKER: "true"
+    depends_on:
+      iceberg-rest:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
 volumes:
   minio_data:
   airflow_db_data:

@@ -14,6 +14,12 @@ dependencies = [
     "yfinance>=1.6.0",
 ]
 
+[project.optional-dependencies]
+dashboard = [
+    "plotly>=7.0.0",
+    "streamlit>=1.62.0",
+]
+
 [dependency-groups]
 dev = [
     "apache-airflow==3.3.1",
