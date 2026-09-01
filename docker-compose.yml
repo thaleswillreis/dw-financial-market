@@ -206,6 +206,24 @@ services:
       minio:
         condition: service_healthy
 
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    image: pipeline-datainvest-api:latest
+    container_name: dw_api
+    ports:
+      - "8000:8000"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      RUNNING_IN_DOCKER: "true"
+    depends_on:
+      iceberg-rest:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
 volumes:
   minio_data:
   airflow_db_data:

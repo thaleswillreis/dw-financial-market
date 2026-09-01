@@ -138,8 +138,8 @@ plenamente maduros para esta combinação específica de ferramentas.
 - [x] Fase 2 — Camada Bronze (ingestão inicial e incremental, testes, DAGs)
 - [x] Fase 3 — Camada Silver (limpeza/transformação via PySpark)
 - [x] Fase 4 — Camada Gold (métricas de negócio)
-- [ ] Observabilidade (Prometheus + Grafana)
-- [ ] Dashboard (Streamlit)
+- [x] Observabilidade (Prometheus + Grafana)
+- [x] Dashboard (Streamlit)
 
 ## Licença
 
