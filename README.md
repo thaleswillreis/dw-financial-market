@@ -136,8 +136,8 @@ plenamente maduros para esta combinação específica de ferramentas.
 - [x] Fase 0 — Fundamentos do repositório
 - [x] Fase 1 — Infraestrutura local (MinIO, Iceberg, Airflow)
 - [x] Fase 2 — Camada Bronze (ingestão inicial e incremental, testes, DAGs)
-- [ ] Fase 3 — Camada Silver (limpeza/transformação via PySpark)
-- [ ] Fase 4 — Camada Gold (métricas de negócio)
+- [x] Fase 3 — Camada Silver (limpeza/transformação via PySpark)
+- [x] Fase 4 — Camada Gold (métricas de negócio)
 - [ ] Observabilidade (Prometheus + Grafana)
 - [ ] Dashboard (Streamlit)
 

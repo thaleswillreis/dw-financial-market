@@ -14,6 +14,7 @@ from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
 from market_data.utils.logging import get_logger
+from market_data.utils.metrics import PipelineMetrics
 from market_data.utils.quality import (
     assert_no_nulls,
     assert_not_empty,
@@ -34,10 +35,6 @@ TOLERANT_COLUMNS = ["open", "high", "low", "volume", "dividends", "stock_splits"
 class SilverIbovQuotesService:
     @staticmethod
     def transform(bronze_df: DataFrame) -> DataFrame:
-        """Deduplica (mantém o registro mais recente por date+ticker) e tipa
-        os dados brutos de cotações. Função pura, sem I/O — testável
-        isoladamente com dados sintéticos.
-        """
         window = Window.partitionBy("date", "ticker").orderBy(F.col("ingested_at").desc())
         deduped_df = (
             bronze_df.withColumn("_row_number", F.row_number().over(window))
@@ -64,36 +61,40 @@ class SilverIbovQuotesService:
         )
 
     def run(self) -> None:
-        spark = get_spark_session("silver_ibov_quotes_transformation")
-        try:
-            bronze_df = spark.table(BRONZE_TABLE)
-            silver_df = self.transform(bronze_df)
+        with PipelineMetrics("silver_ibov_quotes") as metrics:
+            spark = get_spark_session("silver_ibov_quotes_transformation")
+            try:
+                bronze_df = spark.table(BRONZE_TABLE)
+                silver_df = self.transform(bronze_df)
 
-            assert_not_empty(silver_df, SILVER_TABLE)
-            assert_no_nulls(silver_df, CRITICAL_COLUMNS, SILVER_TABLE)
-            assert_unique(silver_df, ["date", "ticker"], SILVER_TABLE)
+                assert_not_empty(silver_df, SILVER_TABLE)
+                assert_no_nulls(silver_df, CRITICAL_COLUMNS, SILVER_TABLE)
+                assert_unique(silver_df, ["date", "ticker"], SILVER_TABLE)
 
-            null_counts = count_nulls(silver_df, TOLERANT_COLUMNS)
-            for column, count in null_counts.items():
-                if count > 0:
-                    logger.warning(
-                        "Coluna tolerante a nulo '%s' possui %d valor(es) nulo(s) "
-                        "em %s (possível suspensão de negociação ou baixa liquidez).",
-                        column,
-                        count,
-                        SILVER_TABLE,
-                    )
+                null_counts = count_nulls(silver_df, TOLERANT_COLUMNS)
+                for column, count in null_counts.items():
+                    if count > 0:
+                        logger.warning(
+                            "Coluna tolerante a nulo '%s' possui %d valor(es) nulo(s) "
+                            "em %s (possível suspensão de negociação ou baixa liquidez).",
+                            column,
+                            count,
+                            SILVER_TABLE,
+                        )
 
-            spark.sql("CREATE NAMESPACE IF NOT EXISTS lakehouse.silver")
-            silver_df.writeTo(SILVER_TABLE).using("iceberg").createOrReplace()
+                spark.sql("CREATE NAMESPACE IF NOT EXISTS lakehouse.silver")
+                silver_df.writeTo(SILVER_TABLE).using("iceberg").createOrReplace()
 
-            logger.info(
-                "Tabela Iceberg '%s' gravada com sucesso (%d linhas)",
-                SILVER_TABLE,
-                silver_df.count(),
-            )
-        finally:
-            spark.stop()
+                row_count = silver_df.count()
+                metrics.record_rows(row_count)
+
+                logger.info(
+                    "Tabela Iceberg '%s' gravada com sucesso (%d linhas)",
+                    SILVER_TABLE,
+                    row_count,
+                )
+            finally:
+                spark.stop()
 
 
 if __name__ == "__main__":

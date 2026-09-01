@@ -1,0 +1,49 @@
+{
+    "title": "Pipeline Overview - dw-financial-market",
+    "uid": "pipeline-overview",
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "refresh": "30s",
+    "time": { "from": "now-24h", "to": "now" },
+    "panels": [
+    {
+        "id": 1,
+        "title": "Linhas Processadas por Job",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 24, "x": 0, "y": 0 },
+        "datasource": { "type": "prometheus", "uid": "Prometheus" },
+        "targets": [
+        {
+            "expr": "{__name__=~\"market_data_.*_rows_processed\"}",
+            "legendFormat": "__name__"
+        }
+        ]
+    },
+    {
+        "id": 2,
+        "title": "Duração dos Jobs (segundos)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 },
+        "datasource": { "type": "prometheus", "uid": "Prometheus" },
+        "targets": [
+        {
+            "expr": "{__name__=~\"market_data_.*_duration_seconds\"}",
+            "legendFormat": "__name__"
+        }
+        ]
+    },
+    {
+        "id": 3,
+        "title": "Sucessos vs Falhas por Job",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+        "datasource": { "type": "prometheus", "uid": "Prometheus" },
+        "targets": [
+        {
+            "expr": "{__name__=~\"market_data_.*_(success|failure).*\"}",
+            "legendFormat": "__name__"
+        }
+        ]
+    }
+    ]
+}

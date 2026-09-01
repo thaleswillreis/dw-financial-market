@@ -91,6 +91,10 @@ services:
         AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
         AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY}
         AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+        AIRFLOW__METRICS__STATSD_ON: "True"
+        AIRFLOW__METRICS__STATSD_HOST: statsd-exporter
+        AIRFLOW__METRICS__STATSD_PORT: "8125"
+        AIRFLOW__METRICS__STATSD_PREFIX: "airflow"
         MINIO_ROOT_USER: ${MINIO_ROOT_USER}
         MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
         RUNNING_IN_DOCKER: "true"
@@ -149,7 +153,44 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  statsd-exporter:
+    image: prom/statsd-exporter:latest
+    container_name: dw_statsd_exporter
+    command:
+      - --statsd.listen-udp=:8125
+      - --web.listen-address=:9102
+    ports:
+      - "8125:8125/udp"
+      - "9102:9102"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: dw_prometheus
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - statsd-exporter
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: dw_grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
 volumes:
   minio_data:
   airflow_db_data:
   iceberg_catalog_data:
+  prometheus_data:
+  grafana_data:

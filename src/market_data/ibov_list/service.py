@@ -4,7 +4,9 @@ from pathlib import Path
 
 from market_data.utils.audit import add_audit_columns
 from market_data.utils.logging import get_logger
+from market_data.utils.metrics import PipelineMetrics
 from market_data.utils.spark import get_spark_session
+
 from .config import get_file_path
 from .downloader import IbovListDownloader
 from .reader import IbovListReader
@@ -43,44 +45,48 @@ class IbovListService:
         raise FileNotFoundError("Timeout: Arquivo IBOVDia*.csv não encontrado após download")
 
     def update(self) -> None:
-        logger.info("Atualizando carteira teórica do Ibovespa")
+        with PipelineMetrics("bronze_ibov_list") as metrics:
+            logger.info("Atualizando carteira teórica do Ibovespa")
 
-        self._cleanup_old_file()
+            self._cleanup_old_file()
 
-        downloader = IbovListDownloader(self.download_dir)
-        downloader.setup_driver()
+            downloader = IbovListDownloader(self.download_dir)
+            downloader.setup_driver()
 
-        try:
-            downloader.download()
-            self._rename_downloaded_file()
-        finally:
-            downloader.close()
+            try:
+                downloader.download()
+                self._rename_downloaded_file()
+            finally:
+                downloader.close()
 
-        reader = IbovListReader(self.file_path)
-        carteira = reader.read()
+            reader = IbovListReader(self.file_path)
+            carteira = reader.read()
 
-        batch_id = str(uuid.uuid4())
+            batch_id = str(uuid.uuid4())
 
-        spark = get_spark_session("ibov_list_bronze_ingestion")
-        try:
-            spark_df = spark.createDataFrame(carteira)
-            spark_df = add_audit_columns(spark_df, source=SOURCE_NAME, batch_id=batch_id)
+            spark = get_spark_session("ibov_list_bronze_ingestion")
+            try:
+                spark_df = spark.createDataFrame(carteira)
+                spark_df = add_audit_columns(spark_df, source=SOURCE_NAME, batch_id=batch_id)
 
-            full_table_name = f"lakehouse.{BRONZE_NAMESPACE}.{BRONZE_TABLE}"
-            spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lakehouse.{BRONZE_NAMESPACE}")
+                full_table_name = f"lakehouse.{BRONZE_NAMESPACE}.{BRONZE_TABLE}"
+                spark.sql(f"CREATE NAMESPACE IF NOT EXISTS lakehouse.{BRONZE_NAMESPACE}")
 
-            spark_df.writeTo(full_table_name).using("iceberg").createOrReplace()
+                spark_df.writeTo(full_table_name).using("iceberg").createOrReplace()
 
-            logger.info(
-                "Tabela Iceberg '%s' gravada com sucesso (%d linhas, batch_id=%s)",
-                full_table_name,
-                spark_df.count(),
-                batch_id,
-            )
-        finally:
-            spark.stop()
+                row_count = spark_df.count()
+                metrics.record_rows(row_count)
 
-        logger.info("Atualização concluída")
+                logger.info(
+                    "Tabela Iceberg '%s' gravada com sucesso (%d linhas, batch_id=%s)",
+                    full_table_name,
+                    row_count,
+                    batch_id,
+                )
+            finally:
+                spark.stop()
+
+            logger.info("Atualização concluída")
 
 
 if __name__ == "__main__":

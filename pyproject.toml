@@ -9,6 +9,7 @@ dependencies = [
     "pyspark>=3.5.0,<3.6.0",
     "python-dotenv>=1.2.2",
     "selenium>=4.47.0",
+    "statsd>=4.0.1",
     "webdriver-manager>=4.1.2",
     "yfinance>=1.6.0",
 ]

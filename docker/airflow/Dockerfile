@@ -27,3 +27,4 @@ COPY --chown=airflow:0 src ./src
 # Instala o pacote market_data e todas as dependências declaradas no
 # pyproject.toml (pandas, pyspark, selenium, yfinance, etc.) em um só passo.
 RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir "pyspark>=3.5.0,<3.6.0" statsd
