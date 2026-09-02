@@ -1,4 +1,5 @@
 services:
+  # MinIO: armazenamento de objetos compatível com S3, base física do Data Lakehouse.
   minio:
     image: minio/minio:latest
     container_name: dw_minio
@@ -17,6 +18,7 @@ services:
       timeout: 5s
       retries: 5
 
+  # Cria o bucket inicial do Lakehouse no MinIO. Roda uma vez e encerra.
   minio-init:
     image: minio/mc:latest
     container_name: dw_minio_init
@@ -29,6 +31,9 @@ services:
       mc mb --ignore-existing local/${MINIO_BUCKET_NAME}
       "
 
+  # Ajusta a permissão da pasta do catálogo antes do iceberg-rest subir
+  # (o volume nasce com dono root, e o processo do catálogo não tem
+  # permissão de escrita sem isso). Roda uma vez e encerra.
   iceberg-catalog-init:
     image: busybox:latest
     container_name: dw_iceberg_catalog_init
@@ -36,6 +41,9 @@ services:
       - iceberg_catalog_data:/data/catalog
     entrypoint: ["sh", "-c", "mkdir -p /data/catalog && chmod -R 777 /data/catalog"]
 
+  # Catálogo REST do Iceberg: mantém o índice de tabelas/schemas do Lakehouse.
+  # CATALOG_URI aponta para um arquivo SQLite em disco (não em memória),
+  # garantindo que o catálogo sobreviva a reinícios do ambiente.
   iceberg-rest:
     image: apache/iceberg-rest-fixture:latest
     container_name: dw_iceberg_rest
@@ -58,6 +66,7 @@ services:
     volumes:
       - iceberg_catalog_data:/data/catalog
 
+  # Banco de metadados do Airflow (DAGs, execuções, usuários, conexões).
   airflow-db:
     image: postgres:16
     container_name: dw_airflow_db
@@ -73,6 +82,10 @@ services:
       timeout: 5s
       retries: 5
 
+  # Inicializa o Airflow: roda as migrations do banco e cria o usuário
+  # admin. Roda uma vez e encerra. Também define, via YAML anchor
+  # (&airflow-common-env), o bloco de variáveis de ambiente reaproveitado
+  # pelos outros 3 serviços do Airflow abaixo.
   airflow-init:
     build:
       context: .
@@ -103,6 +116,8 @@ services:
       - -c
       - airflow db migrate && airflow users create --username ${AIRFLOW_WWW_USER} --password ${AIRFLOW_WWW_PASSWORD} --firstname Thales --lastname Reis --role Admin --email admin@example.com
 
+  # Interface web e API REST do Airflow (substituiu o antigo "webserver"
+  # a partir do Airflow 3.x).
   airflow-api-server:
     build:
       context: .
@@ -121,6 +136,7 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  # Agenda e monitora a execução das DAGs (Bronze, Silver, Gold).
   airflow-scheduler:
     build:
       context: .
@@ -137,6 +153,8 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  # Interpreta os arquivos de DAG (componente obrigatório a partir do
+  # Airflow 3.x, antes essa responsabilidade era do próprio scheduler).
   airflow-dag-processor:
     build:
       context: .
@@ -153,6 +171,8 @@ services:
       airflow-init:
         condition: service_completed_successfully
 
+  # Converte métricas StatsD (emitidas pelo Airflow e pelos jobs do
+  # pipeline) para o formato que o Prometheus consegue coletar.
   statsd-exporter:
     image: prom/statsd-exporter:latest
     container_name: dw_statsd_exporter
@@ -163,6 +183,7 @@ services:
       - "8125:8125/udp"
       - "9102:9102"
 
+  # Coleta e armazena as métricas expostas pelo statsd-exporter.
   prometheus:
     image: prom/prometheus:latest
     container_name: dw_prometheus
@@ -174,6 +195,9 @@ services:
     depends_on:
       - statsd-exporter
 
+  # Dashboard de observabilidade sobre as métricas do Prometheus.
+  # Datasource e dashboard "Pipeline Overview" já vêm pré-configurados
+  # via provisioning (sem necessidade de configuração manual).
   grafana:
     image: grafana/grafana:latest
     container_name: dw_grafana
@@ -188,6 +212,8 @@ services:
     depends_on:
       - prometheus
 
+  # Dashboard interativo (Streamlit) consumindo as camadas Silver/Gold
+  # via PySpark, para visualização de cotações, retornos e rankings.
   dashboard:
     build:
       context: .
@@ -206,6 +232,8 @@ services:
       minio:
         condition: service_healthy
 
+  # API REST (FastAPI + PyIceberg, sem JVM) para consulta pontual e de
+  # baixa latência aos dados da camada Gold/Silver.
   api:
     build:
       context: .
@@ -225,8 +253,8 @@ services:
         condition: service_healthy
 
 volumes:
-  minio_data:
-  airflow_db_data:
-  iceberg_catalog_data:
-  prometheus_data:
-  grafana_data:
+  minio_data:            # Dados físicos do Lakehouse (Parquet + metadados Iceberg)
+  airflow_db_data:        # Banco de metadados do Airflow
+  iceberg_catalog_data:   # Índice de tabelas do catálogo Iceberg (SQLite em arquivo)
+  prometheus_data:        # Séries temporais de métricas
+  grafana_data:           # Configurações e dashboards do Grafana
