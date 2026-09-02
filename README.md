@@ -39,6 +39,9 @@ Sobre essa base, o projeto oferece três formas de consumo: um **dashboard**
 interativo, uma **API** de consulta leve, e **dashboards de observabilidade**
 sobre a saúde do próprio pipeline.
 
+Painel do MinIO
+![MinIO](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/minio.png)
+
 ## Acesso aos Serviços
 
 Depois de subir o ambiente (veja [Como Reproduzir](#como-reproduzir)), os
@@ -155,13 +158,22 @@ sudo apt update && sudo apt install -y temurin-17-jdk
    docker compose up -d --build
 ```
 
-5. Acesse o **Airflow** (http://localhost:8080) e dispare manualmente as DAGs, **nessa ordem**, para popular o Lakehouse pela primeira vez:
+1. Acesse o **Airflow** (http://localhost:8080) e dispare manualmente as DAGs, **nessa ordem**, para popular o Lakehouse pela primeira vez:
 
       bronze_ibov_list → bronze_ibov_quotes → silver_ibov_list → silver_ibov_quotes → gold_ibov_returns
 
    A partir daí, cada DAG roda automaticamente conforme seu agendamento.
 
-6. Explore o **Dashboard** (http://localhost:8501) e a **API** (http://localhost:8000/docs).
+Painel de DAGs do Airflow
+![Airflow](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/airflow.png)
+
+1. Explore o **Dashboard** (http://localhost:8501) e a **API** (http://localhost:8000/docs).
+
+Dashboard
+![Dashboard](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/dashboard.png)
+
+Documentação da API
+![DocAPI](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/apidoc.png)
 
 ### Rodando os testes
 
@@ -223,6 +235,15 @@ engenharia por trás do projeto:
   adequada ao seu caso de uso.
 - Documentação transparente das decisões de arquitetura, incluindo
   reversões de tecnologia justificadas tecnicamente.
+
+Postman
+![Postman](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/postman.png)
+
+Grafana
+![Grafana](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/grafana.png)
+
+Prometheus
+![Prometheus](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/prometheus.png)
 
 ## Melhorias Futuras / Próximos Passos
 
