@@ -22,6 +22,8 @@ Projeto 'end-to-end' de um Data Lakehouse demonstrativo contendo dados do mercad
 
 ## Descrição do Projeto
 
+![DataLakehouse](https://raw.githubusercontent.com/thaleswillreis/dw-financial-market/main/docs/DataLakehouse.png)
+
 O pipeline baixa diariamente a carteira teórica do índice Ibovespa (via
 automação no site da B3) e as cotações históricas/intradiárias dos ativos que
 a compõem (via `yfinance`), organizando os dados em um Lakehouse local no
